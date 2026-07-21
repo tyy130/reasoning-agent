@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
 
-from .schemas import AgentState, LoopPhase, Step
+from .schemas import AgentState, LoopPhase, Step, utc_now
 
 
 @dataclass
@@ -31,7 +30,7 @@ class StateManager:
             raise RuntimeError("StateManager must be initialized via load_or_create() before log_step().")
         self.state.steps.append(step)
         self.state.current_phase = step.phase
-        self.state.updated_at = datetime.utcnow()
+        self.state.updated_at = utc_now()
         self._persist()
 
     def mark_complete(self, final_result: str) -> None:
@@ -40,7 +39,7 @@ class StateManager:
         self.state.completed = True
         self.state.final_result = final_result
         self.state.current_phase = LoopPhase.COMPLETE
-        self.state.updated_at = datetime.utcnow()
+        self.state.updated_at = utc_now()
         self._persist()
 
     def _persist(self) -> None:

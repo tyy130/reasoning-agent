@@ -7,11 +7,23 @@ The Step model is the atomic unit logged to agent_state.json at every phase.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+def utc_now() -> datetime:
+    """Return an aware UTC timestamp suitable for persisted state."""
+    return datetime.now(timezone.utc)
+
+
+def normalize_utc(value: datetime) -> datetime:
+    """Interpret legacy naive values as UTC and normalize aware values to UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 # ---------------------------------------------------------------------------
@@ -137,7 +149,7 @@ class Step(BaseModel):
 
     step_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     phase: LoopPhase
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
     action_type: Optional[ActionType] = None
     action_input: Optional[dict[str, Any]] = None
     preflight: Optional[PreflightResult] = None
@@ -145,6 +157,11 @@ class Step(BaseModel):
     outcome: Optional[dict[str, Any]] = None
     error: Optional[str] = None
     notes: str = ""
+
+    @field_validator("timestamp")
+    @classmethod
+    def _normalize_timestamp(cls, value: datetime) -> datetime:
+        return normalize_utc(value)
 
 
 class AgentState(BaseModel):
@@ -154,10 +171,15 @@ class AgentState(BaseModel):
     task: str
     steps: list[Step] = Field(default_factory=list)
     current_phase: LoopPhase = LoopPhase.PLAN
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
     completed: bool = False
     final_result: Optional[str] = None
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def _normalize_timestamps(cls, value: datetime) -> datetime:
+        return normalize_utc(value)
 
 
 # ---------------------------------------------------------------------------

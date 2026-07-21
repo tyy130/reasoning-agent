@@ -5,6 +5,7 @@ import pydantic
 from datetime import datetime, timezone
 from reasoning_agent.schemas import (
     ActionType,
+    AgentState,
     TaskIntent,
     EnvScope,
     ContextShard,
@@ -15,6 +16,8 @@ from reasoning_agent.schemas import (
     RecallInput,
     RecallOutput,
     PastTrace,
+    Step,
+    LoopPhase,
 )
 
 
@@ -74,3 +77,12 @@ def test_past_trace_model():
         created_at=datetime.now(timezone.utc),
     )
     assert t.similarity == 0.92
+
+
+def test_persisted_state_timestamps_are_aware_utc():
+    step = Step(phase=LoopPhase.PLAN)
+    state = AgentState(task="test")
+
+    assert step.timestamp.tzinfo is timezone.utc
+    assert state.created_at.tzinfo is timezone.utc
+    assert state.updated_at.tzinfo is timezone.utc
