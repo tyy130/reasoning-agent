@@ -1,8 +1,9 @@
 pydantic>=2.7
-pydantic-ai>=0.0.14
+pydantic-ai>=1.68,<2
 anthropic>=0.40.0
 anyio>=4.0
 tavily-python>=0.5.0
 asyncpg>=0.29
 openai>=1.0
+pytest>=8
 pytest-asyncio>=0.23
